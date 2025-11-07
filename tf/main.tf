@@ -106,6 +106,21 @@ module "rds" {
   rds_db_subnet_ids                = flatten([module.vpc.public_subnet_ids, module.vpc.private_subnet_ids])
 }
 
+module "elasticache" {
+  source = "./modules/aws/elasticache"
+  cache_name = "${var.user_prefix}-elasticache"
+  description = "${var.user_prefix} Teleport Elasticache Discovery"
+  engine = "redis"
+
+  major_engine_version = "7"
+  daily_snapshot_time = "03:00"
+  snapshot_retention_limit = 1
+
+  security_group_ids =[module.nsg.nsg_id]
+  subnet_ids = flatten([module.vpc.private_subnet_ids])
+
+  tags = var.tags
+}
 
 module "eks" {
   source                 = "./modules/aws/eks"

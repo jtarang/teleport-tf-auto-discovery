@@ -47,4 +47,11 @@ resource "aws_security_group" "nsg" {
     self        = true
   }
 
+  #  Allow Elasticache/Redis
+  ingress {
+    from_port   = 6379
+    to_port     = 6379
+    protocol    = "tcp"
+    self        = true
+  }
 }
