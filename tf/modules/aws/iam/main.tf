@@ -1,12 +1,15 @@
+data "aws_caller_identity" "current" {}
+
 # IAM Policy for Teleport AWS Discovery (EC2, RDS, EKS only)
 resource "aws_iam_policy" "teleport_discovery_policy" {
   name        = "${var.iam_role_and_policy_prefix}-teleport-discovery-policy"
-  description = "Policy to allow Teleport to discover EC2, RDS, and EKS resources"
+  description = "Policy to allow Teleport to discover and connect to EC2, RDS, ElastiCache, MemoryDB, Redshift, Redshift Serverless, and EKS resources"
 
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      # EC2 Discovery
+
+      # --- EC2 Discovery ---
       {
         Sid    = "EC2Discovery"
         Effect = "Allow"
@@ -24,7 +27,7 @@ resource "aws_iam_policy" "teleport_discovery_policy" {
         Resource = "*"
       },
 
-      # RDS Discovery and IAM Auth
+      # --- RDS Discovery and IAM Auth ---
       {
         Sid    = "RDSDiscovery"
         Effect = "Allow"
@@ -37,42 +40,101 @@ resource "aws_iam_policy" "teleport_discovery_policy" {
         ]
         Resource = "*"
       },
-      # Elasticache Discovery
+
+      # --- ElastiCache Discovery (Standard + Serverless) ---
       {
-        Sid    = "ElastiCacheSDiscovery"
+        Sid    = "ElastiCacheDiscovery"
         Effect = "Allow"
         Action = [
           "elasticache:DescribeReplicationGroups",
-          "elasticache:DescribeUsers",
-          "elasticache:Connect",
           "elasticache:DescribeServerlessCaches",
+          "elasticache:DescribeUsers",
+          "elasticache:Connect"
         ]
         Resource = "*"
       },
 
-      # EKS Discovery
+      # --- EKS Discovery and Access Management ---
       {
-          "Sid": "EKSDiscovery",
-          "Effect": "Allow",
-          "Action": [
-            "eks:DescribeCluster",
-            "eks:ListClusters"
-          ],
-          "Resource": "*"
+        Sid    = "EKSDiscovery"
+        Effect = "Allow"
+        Action = [
+          "eks:ListClusters",
+          "eks:DescribeCluster"
+        ]
+        Resource = "*"
       },
       {
-          "Sid": "EKSManageAccess",
-          "Effect": "Allow",
-          "Action": [
-            "eks:AssociateAccessPolicy",
-            "eks:CreateAccessEntry",
-            "eks:DeleteAccessEntry",
-            "eks:DescribeAccessEntry",
-            "eks:TagResource",
-            "eks:UpdateAccessEntry"
-          ],
-          "Resource": "*"
+        Sid    = "EKSManageAccess"
+        Effect = "Allow"
+        Action = [
+          "eks:AssociateAccessPolicy",
+          "eks:CreateAccessEntry",
+          "eks:DeleteAccessEntry",
+          "eks:DescribeAccessEntry",
+          "eks:UpdateAccessEntry",
+          "eks:TagResource"
+        ]
+        Resource = "*"
       },
+
+      # --- MemoryDB Discovery ---
+      {
+        Sid    = "MemoryDBDiscovery"
+        Effect = "Allow"
+        Action = [
+          "memorydb:DescribeClusters",
+          "memorydb:DescribeSubnetGroups",
+          "memorydb:ListTags",
+          "memorydb:DescribeUsers",
+          "memorydb:Connect"
+        ]
+        Resource = "*"
+      },
+
+      # --- Redshift (Provisioned) ---
+      {
+        Sid    = "RedshiftDiscovery"
+        Effect = "Allow"
+        Action = [
+          "redshift:DescribeClusters",
+          "redshift:GetClusterCredentials"
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "RedshiftConnectAsIAMRole"
+        Effect = "Allow"
+        Action = [
+          "sts:AssumeRole"
+        ]
+        Resource = [
+          "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${var.iam_role_and_policy_prefix}-teleport-discovery-role"
+        ]
+      },
+
+      # --- Redshift Serverless ---
+      {
+        Sid    = "RedshiftServerlessDiscovery"
+        Effect = "Allow"
+        Action = [
+          "redshift-serverless:GetEndpointAccess",
+          "redshift-serverless:GetWorkgroup"
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "RedshiftServerlessConnectAsIAMRole"
+        Effect = "Allow"
+        Action = [
+          "sts:AssumeRole"
+        ]
+        Resource = [
+          "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${var.iam_role_and_policy_prefix}-teleport-discovery-role"
+        ]
+      },
+
+      # --- Secrets Manager Access ---
       {
         Sid    = "SecretsAccess"
         Effect = "Allow"
@@ -85,6 +147,7 @@ resource "aws_iam_policy" "teleport_discovery_policy" {
     ]
   })
 }
+
 
 # IAM Role for Teleport Discovery
 resource "aws_iam_role" "teleport_discovery_role" {

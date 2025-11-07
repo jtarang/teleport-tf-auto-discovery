@@ -11,7 +11,7 @@ install_dependencies() {
     sudo apt update
 
     # Install required packages
-    sudo apt install -y git nmap jq unzip curl ca-certificates postgresql-client gnupg lsb-release locales-all
+    sudo apt install -y git nmap jq unzip curl ca-certificates postgresql-client netcat-openbsd gnupg lsb-release locales-all
 }
 
 update_aws_cli() {
@@ -72,7 +72,7 @@ discovery_service:
     discovery_group: "aws-$REGION-discovery-group"
     poll_interval: 5m
     aws:
-    - types: ["rds"]
+    - types: ["rds", "redshift", "elasticache", "elasticache-serverless", "memorydb"]
       regions: ["$REGION"]
       tags:
         "teleport-discovery": "${TELEPORT_DISCOVERY_TAG_VALUE}"
